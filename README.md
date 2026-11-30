@@ -198,3 +198,26 @@ Preferences are saved per section in browser `localStorage` under `frame20_view_
 
 **Backup:** An unchanged Drive copy was made before adding H:
 https://docs.google.com/spreadsheets/d/1gHUyj9W2TVr_snCWbtZvQMC38Zv2qFLcdyFnS8dMQBQ/edit
+
+
+بسته اصلاح سرعت رتبه‌بندی Movie Picker
+
+۱) GitHub -> Alishbz21/movie-picker -> rating-order.js
+   کل محتوای آن را با محتوای فایل rating-order.js این بسته جایگزین کن (Commit).
+۲) در همان مخزن فایل index.html را باز کن و عبارت
+   rating-order.js?v=2
+   را با
+   rating-order.js?v=3
+   جایگزین کن و Commit بزن. (برای جلوگیری از کش شدن کد قدیمی)
+۳) Google Sheets -> Extensions -> Apps Script -> PickerBackend.gs
+   کل محتوای آن را با PickerBackend.gs این بسته جایگزین کن. فایل Code.gs تغییر نکند.
+۴) Deploy -> Manage deployments -> Edit -> New version -> Deploy
+   از همان deployment موجود استفاده کن تا آدرس /exec تغییر نکند.
+۵) وب‌سایت را Ctrl+Shift+R کن. Ratings -> مرتب‌سازی دلخواه.
+
+این تغییرات اطلاعات Google Sheets را پاک یا بازنویسی نمی‌کنند.
+در زمان Save Order فقط ستون H تغییر می‌کند و امتیازهای F و اولویت‌های G حفظ می‌شوند.
+تغییرات داخل گروه پس از Save Order اعمال می‌شوند.
+اگر همچنان بازکردن گروه کند است، از Apps Script تابع testRatingGroupLatency را اجرا کن و زمان ثبت شده را در Execution log ببین.
+- اگر در ادیتور سریع ولی در وب‌سایت کند بود، آدرس/نسخه deployment و اتصال JSONP را بررسی کن.
+- اگر در ادیتور هم کند بود، کندی SpreadsheetApp/Apps Script عامل اصلی است.
