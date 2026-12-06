@@ -4,6 +4,21 @@
 (function () {
   const translations = {
     fa: {
+      pageSizeLabel: 'تعداد نمایش',
+      filterToggle: 'فیلترهای پیشرفته',
+      filterReset: 'پاک‌کردن فیلترها',
+      filterCountry: 'کشور',
+      filterAllCountries: 'همه کشورها',
+      filterYearFrom: 'سال ساخت از',
+      filterYearTo: 'سال ساخت تا',
+      filterRuntimeMax: 'حداکثر مدت',
+      filterRuntimeMinutes: '{count} دقیقه',
+      filterScore: 'امتیاز',
+      filterPriorityFrom: 'اولویت از',
+      filterPriorityTo: 'اولویت تا',
+      filterAny: 'همه',
+      libraryFilterBackendUpgrade: 'برای اعمال فیلترها و نمایش بیش از ۶۰ فیلم، نسخه جدید PickerBackend.gs را منتشر کن.',
+
       rankOpen: 'مرتب‌سازی دلخواه فیلم‌های هم‌امتیاز',
       rankDisplay: 'رتبه {position}',
       rankKicker: 'رتبه‌بندی شخصی',
@@ -172,6 +187,21 @@
       noDate: '—'
     },
     en: {
+      pageSizeLabel: 'Show',
+      filterToggle: 'Advanced filters',
+      filterReset: 'Clear filters',
+      filterCountry: 'Country',
+      filterAllCountries: 'All countries',
+      filterYearFrom: 'Year from',
+      filterYearTo: 'Year to',
+      filterRuntimeMax: 'Max runtime',
+      filterRuntimeMinutes: '{count} min',
+      filterScore: 'Rating',
+      filterPriorityFrom: 'Priority from',
+      filterPriorityTo: 'Priority to',
+      filterAny: 'Any',
+      libraryFilterBackendUpgrade: 'Deploy the updated PickerBackend.gs to use filters and view more than 60 movies.',
+
       rankOpen: 'Custom order for equally rated films',
       rankDisplay: 'Rank {position}',
       rankKicker: 'PERSONAL RANKING',
