@@ -83,6 +83,12 @@
   function create(view){
     const toolbar=$(view+'-panel')?.querySelector('.library-toolbar');
     if(!toolbar)return;
+    // Controls are rendered in HTML so a slow script cannot make them disappear.
+    // Reuse the existing markup instead of injecting duplicate IDs.
+    if($(view+'-page-size') && $(view+'-filters')){
+      bindExisting(view);
+      return;
+    }
     const sizeWrap=document.createElement('label');
     sizeWrap.className='library-page-size';
     sizeWrap.setAttribute('for',view+'-page-size');
@@ -157,6 +163,37 @@
     $(view+'-filter-reset').addEventListener('click',()=>{
       for(const field of FIELDS)state[view][field]='';
       save();restoreControls(view);countries(view,lastCountries[view]);window.FrameNavigation?.load(view,true);
+    });
+  }
+  function bindExisting(view){
+    const filters=$(view+'-filters');
+    const pageSelect=$(view+'-page-size');
+    if(!filters||!pageSelect)return;
+    const reset=$(view+'-filter-reset');
+    restoreControls(view);
+    countries(view,[]);
+    const refresh=()=>window.FrameNavigation?.load(view,true);
+    pageSelect.addEventListener('change',()=>{
+      const next=Number(pageSelect.value);
+      state[view].pageSize=PAGE_SIZES.includes(next)?next:30;
+      save();refresh();
+    });
+    let debounce;
+    filters.addEventListener('input',event=>{
+      const input=event.target.closest('[data-library-filter]');
+      if(!input||input.tagName==='SELECT')return;
+      clearTimeout(debounce);
+      debounce=setTimeout(()=>applyFilter(view,input),400);
+    });
+    filters.addEventListener('change',event=>{
+      const input=event.target.closest('[data-library-filter]');
+      if(!input)return;
+      clearTimeout(debounce);
+      applyFilter(view,input);
+    });
+    reset?.addEventListener('click',()=>{
+      for(const field of FIELDS)state[view][field]='';
+      save();restoreControls(view);countries(view,lastCountries[view]);refresh();
     });
   }
   const lastCountries={watchlist:[],ratings:[]};
