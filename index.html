@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#101519" />
   <title>انتخاب فیلم بعدی | Movie Picker</title>
   <meta name="description" content="از میان ۲۰ فیلم تصادفی یکی را انتخاب کن و واچ‌لیستت را در Google Sheets ذخیره کن." />
-  <link rel="stylesheet" href="styles.css?v=17" />
+  <link rel="stylesheet" href="styles.css?v=18" />
   <script src="i18n.js?v=17" defer></script>
   <script src="posters.js?v=6" defer></script>
   <script>
@@ -21,8 +21,8 @@
   </script>
   <script src="app.js?v=11" defer></script>
   <script src="ratings.js?v=2" defer></script>
-  <script src="library-filters.js?v=1" defer></script>
-  <script src="navigation.js?v=4" defer></script>
+  <script src="library-filters.js?v=2" defer></script>
+  <script src="navigation.js?v=5" defer></script>
   <script src="view-options.js?v=1" defer></script>
   <script src="rating-order.js?v=2" defer></script>
 </head>
@@ -131,8 +131,23 @@
         </div>
         <div class="library-toolbar">
           <input type="search" id="watchlist-query" class="library-query" data-i18n-placeholder="librarySearchPlaceholder" placeholder="جست‌وجو بر اساس عنوان، کارگردان، سال یا کشور..." maxlength="120" />
+          <label class="library-page-size" for="watchlist-page-size"><span data-i18n="pageSizeLabel">تعداد نمایش</span><select id="watchlist-page-size" aria-label="تعداد فیلم‌ها در هر صفحه"><option value="10" >10</option><option value="20" >20</option><option value="30" selected>30</option><option value="50" >50</option><option value="100" >100</option></select></label>
           <span id="watchlist-count" class="library-count" aria-live="polite"></span>
         </div>
+        <details class="library-filters" id="watchlist-filters">
+          <summary><span data-i18n="filterToggle">فیلترهای پیشرفته</span><span class="filter-count" aria-live="polite"></span></summary>
+          <div class="library-filter-body">
+            <div class="library-filter-fields">
+              <label class="library-filter-field"><span data-i18n="filterCountry">کشور</span><select id="watchlist-country" data-library-filter="country"><option value="" data-i18n="filterAllCountries">همه کشورها</option></select></label>
+              <label class="library-filter-field"><span data-i18n="filterYearFrom">سال ساخت از</span><input id="watchlist-yearFrom" type="number" inputmode="numeric" min="1800" max="2200" step="1" data-library-filter="yearFrom" data-i18n-placeholder="filterAny" placeholder="همه" /></label>
+              <label class="library-filter-field"><span data-i18n="filterYearTo">سال ساخت تا</span><input id="watchlist-yearTo" type="number" inputmode="numeric" min="1800" max="2200" step="1" data-library-filter="yearTo" data-i18n-placeholder="filterAny" placeholder="همه" /></label>
+              <label class="library-filter-field"><span data-i18n="filterRuntimeMax">حداکثر مدت</span><select id="watchlist-maxRuntime" data-library-filter="maxRuntime"><option value="" data-i18n="filterAny">همه</option><option value="90">≤ 90 دقیقه</option><option value="120">≤ 120 دقیقه</option><option value="150">≤ 150 دقیقه</option><option value="180">≤ 180 دقیقه</option><option value="240">≤ 240 دقیقه</option></select></label>
+              <label class="library-filter-field"><span data-i18n="filterPriorityFrom">اولویت از</span><input id="watchlist-priorityFrom" type="number" inputmode="numeric" min="1" max="1000" step="1" data-library-filter="priorityFrom" data-i18n-placeholder="filterAny" placeholder="همه" /></label>
+              <label class="library-filter-field"><span data-i18n="filterPriorityTo">اولویت تا</span><input id="watchlist-priorityTo" type="number" inputmode="numeric" min="1" max="1000" step="1" data-library-filter="priorityTo" data-i18n-placeholder="filterAny" placeholder="همه" /></label>
+            </div>
+            <button type="button" class="button button-outline button-small filter-reset" id="watchlist-filter-reset" data-i18n="filterReset">پاک‌کردن فیلترها</button>
+          </div>
+        </details>
         <p id="watchlist-feedback" class="library-feedback" role="status"></p>
         <p id="watchlist-poster-status" class="poster-status hidden" role="status"></p>
         <div id="watchlist-list" class="library-list" aria-live="polite"></div>
@@ -157,8 +172,22 @@
         </div>
         <div class="library-toolbar">
           <input type="search" id="ratings-query" class="library-query" data-i18n-placeholder="librarySearchPlaceholder" placeholder="جست‌وجو بر اساس عنوان، کارگردان، سال یا کشور..." maxlength="120" />
+          <label class="library-page-size" for="ratings-page-size"><span data-i18n="pageSizeLabel">تعداد نمایش</span><select id="ratings-page-size" aria-label="تعداد فیلم‌ها در هر صفحه"><option value="10" >10</option><option value="20" >20</option><option value="30" selected>30</option><option value="50" >50</option><option value="100" >100</option></select></label>
           <span id="ratings-count" class="library-count" aria-live="polite"></span>
         </div>
+        <details class="library-filters" id="ratings-filters">
+          <summary><span data-i18n="filterToggle">فیلترهای پیشرفته</span><span class="filter-count" aria-live="polite"></span></summary>
+          <div class="library-filter-body">
+            <div class="library-filter-fields">
+              <label class="library-filter-field"><span data-i18n="filterCountry">کشور</span><select id="ratings-country" data-library-filter="country"><option value="" data-i18n="filterAllCountries">همه کشورها</option></select></label>
+              <label class="library-filter-field"><span data-i18n="filterYearFrom">سال ساخت از</span><input id="ratings-yearFrom" type="number" inputmode="numeric" min="1800" max="2200" step="1" data-library-filter="yearFrom" data-i18n-placeholder="filterAny" placeholder="همه" /></label>
+              <label class="library-filter-field"><span data-i18n="filterYearTo">سال ساخت تا</span><input id="ratings-yearTo" type="number" inputmode="numeric" min="1800" max="2200" step="1" data-library-filter="yearTo" data-i18n-placeholder="filterAny" placeholder="همه" /></label>
+              <label class="library-filter-field"><span data-i18n="filterRuntimeMax">حداکثر مدت</span><select id="ratings-maxRuntime" data-library-filter="maxRuntime"><option value="" data-i18n="filterAny">همه</option><option value="90">≤ 90 دقیقه</option><option value="120">≤ 120 دقیقه</option><option value="150">≤ 150 دقیقه</option><option value="180">≤ 180 دقیقه</option><option value="240">≤ 240 دقیقه</option></select></label>
+              <label class="library-filter-field"><span data-i18n="filterScore">امتیاز</span><select id="ratings-rating" data-library-filter="rating"><option value="" data-i18n="filterAny">همه</option><option value="10">10 / 10</option><option value="9">9 / 10</option><option value="8">8 / 10</option><option value="7">7 / 10</option><option value="6">6 / 10</option><option value="5">5 / 10</option><option value="4">4 / 10</option><option value="3">3 / 10</option><option value="2">2 / 10</option><option value="1">1 / 10</option></select></label>
+            </div>
+            <button type="button" class="button button-outline button-small filter-reset" id="ratings-filter-reset" data-i18n="filterReset">پاک‌کردن فیلترها</button>
+          </div>
+        </details>
         <p id="ratings-feedback" class="library-feedback" role="status"></p>
         <p id="ratings-poster-status" class="poster-status hidden" role="status"></p>
         <div id="ratings-list" class="library-list" aria-live="polite"></div>
