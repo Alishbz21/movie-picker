@@ -221,3 +221,14 @@ https://docs.google.com/spreadsheets/d/1gHUyj9W2TVr_snCWbtZvQMC38Zv2qFLcdyFnS8dM
 اگر همچنان بازکردن گروه کند است، از Apps Script تابع testRatingGroupLatency را اجرا کن و زمان ثبت شده را در Execution log ببین.
 - اگر در ادیتور سریع ولی در وب‌سایت کند بود، آدرس/نسخه deployment و اتصال JSONP را بررسی کن.
 - اگر در ادیتور هم کند بود، کندی SpreadsheetApp/Apps Script عامل اصلی است.
+
+
+## Watchlist & Ratings: page size and advanced filters (December 2026)
+
+Both full-list pages now include independent **Show** options (10, 20, 30, 50, 100 films per Show More page). The **Advanced filters** panel supports country, year range, and maximum runtime. Watchlist adds priority range; Ratings adds a specific rating (1–10). Existing title/director search combines with all filters. Each page's choices persist independently in browser localStorage, and layout modes (Grid/List/Compact) remain available.
+
+Frontend files `library-filters.js`, `navigation.js`, `i18n.js`, `styles.css`, and `index.html` are already committed. Filters are evaluated by the backend on the **whole** Google Sheets data set before page offsets/limits are applied. The web frontend intentionally flags an outdated backend when filtered data cannot be trusted.
+
+**Required one-time Google Apps Script deploy:** Use `PickerBackend.gs` from the ChatGPT-delivered `MoviePicker_Library_Filters_Patch.zip`, under `movie_picker_filters_patch/`. This file retains the existing rating, rank, draw, pick, undo, search and poster actions and adds new filtering and pagination support to `action=library`, including `facets.countries`. Replace only the content of `PickerBackend.gs` in the same bound Apps Script project, keeping `Code.gs` and Script Properties as-is, then **Deploy → Manage deployments → Edit → New version → Deploy**. Do not expose `PICKER_ACCESS_CODE` or `TMDB_READ_ACCESS_TOKEN` to GitHub. The current live Apps Script deployment cannot be changed through the GitHub connector.
+
+Until the backend deploy is done, the page-size selector and filter UI may appear, but page sizes above the old 60-item limit and actual Sheet-wide filters will not work reliably. No spreadsheet data migration is needed.
