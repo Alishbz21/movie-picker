@@ -5,7 +5,7 @@
   const t = (key,vars={}) => window.FrameI18n.t(key,vars);
   const num = value => window.FrameI18n.number(value);
   const keyOf = movie => movie.key || movieKey(movie);
-  const PAGE_SIZE=30;
+  const pageSize=view=>window.FrameLibraryFilters?.options(view)?.pageSize||30;
   const views=['home','picker','watchlist','ratings'];
   const library={
     watchlist:{movies:[],offset:0,total:0,hasMore:false,query:'',epoch:0,loading:false,loaded:false},
@@ -41,7 +41,7 @@
     }
     if(isReady() || view==='home')window.scrollTo({top:0,behavior:'smooth'});
   }
-  function demoRows(type,query) {
+  function demoRows(type,query,filters={}) {
     const terms=query.toLocaleLowerCase().split(/\s+/).filter(Boolean);
     let list=app.demoFilms.map(film=>{
       const key=keyOf(film);
@@ -56,6 +56,17 @@
       const corpus=[movie.title,movie.director,movie.year,movie.country].join(' ').toLocaleLowerCase();
       return terms.every(term=>corpus.includes(term));
     });
+    // Demo mode follows the same filter semantics as the live Apps Script endpoint.
+    const from=Number(filters.yearFrom||0),to=Number(filters.yearTo||0);
+    const maxRuntime=Number(filters.maxRuntime||0),rating=Number(filters.rating||0);
+    const fromPriority=Number(filters.priorityFrom||0),toPriority=Number(filters.priorityTo||0);
+    if(filters.country)list=list.filter(m=>String(m.country||'').trim()===filters.country);
+    if(from)list=list.filter(m=>Number(m.year)>=from);
+    if(to)list=list.filter(m=>Number(m.year)<=to);
+    if(maxRuntime)list=list.filter(m=>Number(m.runtime)>0 && Number(m.runtime)<=maxRuntime);
+    if(type==='ratings' && rating)list=list.filter(m=>Number(m.rating)===rating);
+    if(type==='watchlist' && fromPriority)list=list.filter(m=>Number(m.priority)>=fromPriority);
+    if(type==='watchlist' && toPriority)list=list.filter(m=>Number(m.priority)<=toPriority);
     let demoRanks={};
     try{demoRanks=JSON.parse(localStorage.getItem('frame20_demo_rating_ranks')||'{}')||{};}catch(_){}
     list.sort((a,b)=>type==='watchlist'
@@ -146,17 +157,26 @@
     feedback(view,'libraryLoading');
     try{
       let movies,total,hasMore;
+      const limit=pageSize(view);
+      const filters=window.FrameLibraryFilters?.extraParams(view)||{};
       if(app.mode==='live'){
         const response=await api('library',{
-          view,offset:String(state.offset),limit:String(PAGE_SIZE),q:state.query
+          view,offset:String(state.offset),limit:String(limit),q:state.query,...filters
         },45000);
+        // Old deployments silently ignore new filters: never present misleading results.
+        if(window.FrameLibraryFilters?.hasActiveFilters(view) && !response.facets)
+          throw new Error(t('libraryFilterBackendUpgrade'));
         movies=response.movies||[];
         total=Number(response.total||0);
         hasMore=Boolean(response.hasMore);
+        window.FrameLibraryFilters?.updateFacets(view,response.facets);
       }else{
-        const all=demoRows(view,state.query);
-        movies=all.slice(state.offset,state.offset+PAGE_SIZE);
+        const all=demoRows(view,state.query,filters);
+        movies=all.slice(state.offset,state.offset+limit);
         total=all.length;hasMore=state.offset+movies.length<total;
+        const allCountries=[...new Set(demoRows(view,'',{}).map(m=>m.country).filter(Boolean))]
+          .sort((a,b)=>a.localeCompare(b));
+        window.FrameLibraryFilters?.updateFacets(view,{countries:allCountries});
       }
       if(epoch!==state.epoch)return;
       state.movies.push(...movies);
@@ -165,8 +185,9 @@
       render(view);
     }catch(error){
       if(epoch!==state.epoch)return;
-      const detail=/Unknown action/i.test(String(error?.message||error))
-        ?t('libraryBackendUpgrade'):String(error?.message||error);
+      const raw=String(error?.message||error);
+      const detail=/Unknown action|Invalid library page size/i.test(raw)
+        ?t('libraryFilterBackendUpgrade'):raw;
       feedback(view,'');
       $(view+'-feedback').textContent=detail;
       if(reset)state.loaded=false;
