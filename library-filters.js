@@ -4,20 +4,21 @@
 'use strict';
 (function(){
   const STORAGE='frame20_library_filters_v1';
-  const VIEWS=['watchlist','ratings'];
+  const VIEWS=['remaining','watchlist','ratings'];
   const PAGE_SIZES=[10,20,30,50,100];
   const FIELDS=['country','yearFrom','yearTo','maxRuntime','rating','priorityFrom','priorityTo'];
   const t=(key,values={})=>window.FrameI18n.t(key,values);
   const $=id=>document.getElementById(id);
   const defaults=()=>({pageSize:30,country:'',yearFrom:'',yearTo:'',maxRuntime:'',
     rating:'',priorityFrom:'',priorityTo:''});
-  const state={watchlist:defaults(),ratings:defaults()};
+  const state={remaining:{...defaults(),sort:'year_asc'},watchlist:defaults(),ratings:defaults()};
   try{
     const saved=JSON.parse(localStorage.getItem(STORAGE)||'{}');
     for(const view of VIEWS){
       const o=saved?.[view];
       if(!o || typeof o!=='object')continue;
       if(PAGE_SIZES.includes(Number(o.pageSize)))state[view].pageSize=Number(o.pageSize);
+      if(view==='remaining'&&['year_asc','year_desc','title_asc','title_desc','runtime_asc','runtime_desc'].includes(o.sort))state[view].sort=o.sort;
       for(const field of FIELDS)if(typeof o[field]==='string'&&o[field].length<=120)
         state[view][field]=o[field];
     }
@@ -33,7 +34,7 @@
   function options(view){return {...state[view]};}
   function activeCount(view){
     return FIELDS.filter(field=>Boolean(state[view][field]) &&
-      (view==='ratings'||!['rating'].includes(field)) &&
+      (view==='ratings'||field!=='rating') &&
       (view==='watchlist'||!['priorityFrom','priorityTo'].includes(field))).length;
   }
   function hasActiveFilters(view){return activeCount(view)>0;}
@@ -41,6 +42,7 @@
     const prefs=state[view];
     const fields=view==='ratings'?
       ['country','yearFrom','yearTo','maxRuntime','rating']:
+      view==='remaining' ? ['country','yearFrom','yearTo','maxRuntime']:
       ['country','yearFrom','yearTo','maxRuntime','priorityFrom','priorityTo'];
     return Object.fromEntries(fields.filter(key=>prefs[key]!=='').map(key=>[key,prefs[key]]));
   }
@@ -58,6 +60,7 @@
     }
     const size=$(view+'-page-size');
     if(size)size.value=String(state[view].pageSize);
+    if(view==='remaining' && $('remaining-sort'))$('remaining-sort').value=state.remaining.sort;
   }
   function countries(view,items){
     const select=$(view+'-country');
@@ -169,6 +172,12 @@
     const filters=$(view+'-filters');
     const pageSelect=$(view+'-page-size');
     if(!filters||!pageSelect)return;
+    if(view==='remaining'){
+      $('remaining-sort')?.addEventListener('change',event=>{
+        state.remaining.sort=event.target.value;
+        save();window.FrameNavigation?.load(view,true);
+      });
+    }
     const reset=$(view+'-filter-reset');
     restoreControls(view);
     countries(view,[]);
@@ -196,7 +205,7 @@
       save();restoreControls(view);countries(view,lastCountries[view]);refresh();
     });
   }
-  const lastCountries={watchlist:[],ratings:[]};
+  const lastCountries={remaining:[],watchlist:[],ratings:[]};
   function applyFilter(view,input){
     const key=input.dataset.libraryFilter;
     if(!FIELDS.includes(key))return;
