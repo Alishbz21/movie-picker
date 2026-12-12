@@ -6,8 +6,9 @@
   const num = value => window.FrameI18n.number(value);
   const keyOf = movie => movie.key || movieKey(movie);
   const pageSize=view=>window.FrameLibraryFilters?.options(view)?.pageSize||30;
-  const views=['home','picker','watchlist','ratings'];
+  const views=['home','picker','remaining','watchlist','ratings'];
   const library={
+    remaining:{movies:[],offset:0,total:0,hasMore:false,query:'',epoch:0,loading:false,loaded:false},
     watchlist:{movies:[],offset:0,total:0,hasMore:false,query:'',epoch:0,loading:false,loaded:false},
     ratings:{movies:[],offset:0,total:0,hasMore:false,query:'',epoch:0,loading:false,loaded:false}
   };
@@ -23,7 +24,7 @@
       connection?.scrollIntoView({behavior:'smooth',block:'nearest'});
     }
     current=view;
-    for(const panel of ['home','picker','watchlist','ratings']){
+    for(const panel of views){
       const id=panel==='home'?'home-panel':panel+'-panel';
       $(id)?.classList.toggle('hidden',panel!==view);
     }
@@ -35,7 +36,7 @@
       if(active)button.setAttribute('aria-current','page');
       else button.removeAttribute('aria-current');
     }
-    if(isReady() && (view==='watchlist'||view==='ratings')){
+    if(isReady() && (view==='remaining'||view==='watchlist'||view==='ratings')){
       const data=library[view];
       if(!data.loaded && !data.loading)void load(view,true);
     }
@@ -50,8 +51,10 @@
       return {...film,key,
         priority:selection && validPriority(selection.priority)?Number(selection.priority):null,
         rating:validRating(rating)?Number(rating):null};
-    }).filter(movie=>type==='watchlist'?
-      validPriority(movie.priority):validRating(movie.rating));
+    }).filter(movie=>type==='watchlist'?validPriority(movie.priority):
+      type==='ratings'?validRating(movie.rating):
+      !validRating(movie.rating) && !validPriority(movie.priority) &&
+      !app.selected.some(p=>(p.key||movieKey(p))===movie.key));
     if(terms.length)list=list.filter(movie=>{
       const corpus=[movie.title,movie.director,movie.year,movie.country].join(' ').toLocaleLowerCase();
       return terms.every(term=>corpus.includes(term));
@@ -69,6 +72,22 @@
     if(type==='watchlist' && toPriority)list=list.filter(m=>Number(m.priority)<=toPriority);
     let demoRanks={};
     try{demoRanks=JSON.parse(localStorage.getItem('frame20_demo_rating_ranks')||'{}')||{};}catch(_){}
+    if(type==='remaining'){
+      const sort=window.FrameLibraryFilters?.options(type)?.sort||'year_asc';
+      const byYear=(a,b)=>Number(a.year)-Number(b.year)||a.title.localeCompare(b.title);
+      const byTitle=(a,b)=>a.title.localeCompare(b.title)||byYear(a,b);
+      const byDuration=(a,b)=>{
+        const ar=Number(a.runtime),br=Number(b.runtime);
+        return (ar>0 && br>0)? ar-br||byYear(a,b):
+          ar>0?-1:br>0?1:byYear(a,b);
+      };
+      list.sort((a,b)=>sort==='year_desc'?-byYear(a,b):
+        sort==='title_asc'?byTitle(a,b):
+        sort==='title_desc'?-byTitle(a,b):
+        sort==='runtime_asc'?byDuration(a,b):
+        sort==='runtime_desc'?-byDuration(a,b):byYear(a,b));
+      return list;
+    }
     list.sort((a,b)=>type==='watchlist'
       ? a.priority-b.priority||a.title.localeCompare(b.title)
       : b.rating-a.rating ||
@@ -85,10 +104,10 @@
     const state=library[view];
     const list=$(view+'-list');
     list.replaceChildren();
-    $(view+'-count').textContent=t('libraryCount',{count:num(state.movies.length),total:num(state.total)});
+    $(view==='remaining'?'remaining-list-count':view+'-count').textContent=t('libraryCount',{count:num(state.movies.length),total:num(state.total)});
     $(view+'-more').classList.toggle('hidden',!state.hasMore);
     if(!state.movies.length){
-      if(state.loaded)feedback(view,view==='watchlist'?'watchlistEmpty':'ratingsEmpty');
+      if(state.loaded)feedback(view,view==='watchlist'?'watchlistEmpty':view==='ratings'?'ratingsEmpty':'remainingEmpty');
       return;
     }
     feedback(view,'');
@@ -104,6 +123,8 @@
       index.className='library-rank';
       if(view==='watchlist'){
         index.textContent='#'+num(movie.priority);
+      }else if(view==='remaining'){
+        index.textContent='✦';
       }else{
         index.textContent='★ '+num(movie.rating);
       }
@@ -132,6 +153,15 @@
         }
       }else{
         if(window.FrameRatings)controls.append(window.FrameRatings.createControls(movie));
+        if(view==='remaining'){
+          const add=document.createElement('button');
+          add.type='button';
+          add.className='button button-outline button-small remaining-add';
+          add.textContent=t('remainingAdd');
+          add.disabled=app.busy;
+          add.addEventListener('click',()=>addRemaining(movie));
+          controls.append(add);
+        }
       }
       row.append(posterSlot,index,details,controls);
       list.append(row);
@@ -142,6 +172,36 @@
     }
   }
 
+  async function addRemaining(movie){
+    if(app.busy || !isReady())return;
+    if(!window.confirm(t('remainingAddConfirm',{title:movie.title})))return;
+    setBusy(true);
+    try{
+      if(app.mode==='live'){
+        const result=await api('pick',{key:keyOf(movie)},45000);
+        const updated=await api('status',{},45000);
+        statusDisplay(updated);
+        toast(t('remainingAdded',{title:movie.title,priority:num(result.priority)}));
+      }else{
+        const taken=new Set(app.selected.map(m=>Number(m.priority)));
+        let priority=1;while(taken.has(priority)&&priority<=1000)priority++;
+        if(priority>1000)throw new Error(t('remainingNoPriority'));
+        app.selected.push({key:keyOf(movie),title:movie.title,director:movie.director,year:movie.year,priority,selectedAt:new Date().toISOString()});
+        localStorage.setItem('frame20_demo_state',JSON.stringify({version:1,selected:app.selected,updatedAt:new Date().toISOString()}));
+        refreshDemoStatus();
+        toast(t('remainingAdded',{title:movie.title,priority:num(priority)}));
+      }
+      app.batch=[];app.chosen=false;
+      $('movie-grid').replaceChildren();$('draw-btn').textContent=t('draw');
+      for(const name of ['watchlist','ratings','remaining'])library[name].loaded=false;
+      if(current==='remaining')await load('remaining',true);
+    }catch(error){
+      const detail=String(error?.message||error);
+      feedback('remaining','');
+      $('remaining-feedback').textContent=detail;
+      toast(detail);
+    }finally{setBusy(false);}
+  }
   async function load(view,reset=false) {
     if(!isReady())return go('home');
     const state=library[view];
@@ -159,12 +219,13 @@
       let movies,total,hasMore;
       const limit=pageSize(view);
       const filters=window.FrameLibraryFilters?.extraParams(view)||{};
+      if(view==='remaining')filters.sort=window.FrameLibraryFilters?.options(view)?.sort||'year_asc';
       if(app.mode==='live'){
         const response=await api('library',{
           view,offset:String(state.offset),limit:String(limit),q:state.query,...filters
         },45000);
         // Old deployments silently ignore new filters: never present misleading results.
-        if(window.FrameLibraryFilters?.hasActiveFilters(view) && !response.facets)
+        if((view==='remaining'||window.FrameLibraryFilters?.hasActiveFilters(view)) && (!response.facets || response.view!==view))
           throw new Error(t('libraryFilterBackendUpgrade'));
         movies=response.movies||[];
         total=Number(response.total||0);
@@ -190,6 +251,9 @@
         ?t('libraryFilterBackendUpgrade'):raw;
       feedback(view,'');
       $(view+'-feedback').textContent=detail;
+      if(view==='remaining'&&/Unknown library view|Unknown action/i.test(raw)){
+        $(view+'-feedback').textContent=t('remainingBackendUpgrade');
+      }
       if(reset)state.loaded=false;
     }finally{
       if(epoch===state.epoch){
@@ -200,13 +264,13 @@
   }
 
   function refreshActive(){
-    for(const name of ['watchlist','ratings']){
+    for(const name of ['remaining','watchlist','ratings']){
       library[name].loaded=false;
     }
-    if(current==='watchlist'||current==='ratings')void load(current,true);
+    if(['remaining','watchlist','ratings'].includes(current))void load(current,true);
   }
   function translate(){
-    for(const name of ['watchlist','ratings']){
+    for(const name of ['remaining','watchlist','ratings']){
       const state=library[name];
       if(state.loaded)render(name);
     }
@@ -222,7 +286,7 @@
     }
     const brand=document.querySelector('.topbar .brand');
     if(brand)brand.addEventListener('click',event=>{event.preventDefault();go('home');});
-    for(const name of ['watchlist','ratings']){
+    for(const name of ['remaining','watchlist','ratings']){
       $(name+'-refresh').addEventListener('click',()=>load(name,true));
       $(name+'-more').addEventListener('click',()=>load(name,false));
       $(name+'-query').addEventListener('input',event=>{
