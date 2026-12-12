@@ -232,3 +232,14 @@ Frontend files `library-filters.js`, `navigation.js`, `i18n.js`, `styles.css`, a
 **Required one-time Google Apps Script deploy:** Use `PickerBackend.gs` from the ChatGPT-delivered `MoviePicker_Library_Filters_Patch.zip`, under `movie_picker_filters_patch/`. This file retains the existing rating, rank, draw, pick, undo, search and poster actions and adds new filtering and pagination support to `action=library`, including `facets.countries`. Replace only the content of `PickerBackend.gs` in the same bound Apps Script project, keeping `Code.gs` and Script Properties as-is, then **Deploy → Manage deployments → Edit → New version → Deploy**. Do not expose `PICKER_ACCESS_CODE` or `TMDB_READ_ACCESS_TOKEN` to GitHub. The current live Apps Script deployment cannot be changed through the GitHub connector.
 
 Until the backend deploy is done, the page-size selector and filter UI may appear, but page sizes above the old 60-item limit and actual Sheet-wide filters will not work reliably. No spreadsheet data migration is needed.
+
+
+## Remaining Movies page (December 2026)
+
+The site now has a **Remaining** navigation tab and Home tile. It lists all currently eligible movies from the Sheet: not rated (Column F blank), not prioritized (Column G blank), and not already present in the picker state JSON. Its filtering and pagination are applied by the backend to the full catalog, and it offers searchable titles/directors/year/country, country/year/duration filters, 10–100 items per page with Show More, year/title/runtime sorting, posters, rating controls, and **Add to Watchlist**. Grid/List/Compact and sizes are saved independently, with both Persian and English labels.
+
+**Deploy once**: the front-end is committed, but the live Apps Script code is a separate project. Download the `MoviePicker_Remaining_Movies_Update.zip` supplied in ChatGPT and replace only your existing `PickerBackend.gs` content with `PickerBackend_with_Remaining.gs`. Do not replace `Code.gs` or change access credentials. Save, then **Deploy → Manage deployments → Edit → New version → Deploy**. Your existing Web App URL stays the same. Without this redeploy, the new page displays an update notice rather than incorrectly claiming empty results.
+
+The new backend preserves the old endpoints and adds `view=remaining` to `action=library`, using the same `eligible_` predicate as the Random Picker. The existing `pick` action is used to add one of these movies to Watchlist, so movie ratings/priority and state JSON are updated by the already established code. The new view itself is read-only. No Sheet schema changes are required.
+
+Backend synthetic-data tests pass for eligibility, filters, sorts, pagination and the original Watchlist/Ratings views; live deployment must be verified after Apps Script publishes.
