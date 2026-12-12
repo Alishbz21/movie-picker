@@ -193,8 +193,9 @@
       }
       app.batch=[];app.chosen=false;
       $('movie-grid').replaceChildren();$('draw-btn').textContent=t('draw');
+      // statusDisplay / refreshDemoStatus already dispatches the datachange event,
+      // which refreshes the active list. Avoid an overlapping second request.
       for(const name of ['watchlist','ratings','remaining'])library[name].loaded=false;
-      if(current==='remaining')await load('remaining',true);
     }catch(error){
       const detail=String(error?.message||error);
       feedback('remaining','');
