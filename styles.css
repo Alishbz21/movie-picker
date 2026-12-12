@@ -516,3 +516,42 @@ html[lang="en"] .settings-dialog {font-family:'DM Sans',Arial,sans-serif}
   .library-page-size{justify-content:space-between}
 }
 @media(max-width:420px){.library-filter-fields{grid-template-columns:1fr}}
+
+
+/* Remaining Movies: follows the same Grid / List / Compact design system. */
+.home-tiles{grid-template-columns:repeat(4,minmax(0,1fr))}
+#remaining-panel{--library-cover-w:68px;--library-card-min:190px}
+#remaining-panel[data-size=small]{--library-cover-w:48px;--library-card-min:160px}
+#remaining-panel[data-size=medium]{--library-cover-w:68px;--library-card-min:210px}
+#remaining-panel[data-size=large]{--library-cover-w:96px;--library-card-min:270px}
+#remaining-panel .remaining-add{min-height:32px;max-width:100%;font-size:12px}
+#remaining-panel .remaining-sort-label select{width:auto;min-width:132px}
+#remaining-panel[data-layout=grid] .library-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,var(--library-card-min)),1fr));align-items:stretch;gap:13px}
+#remaining-panel[data-layout=grid] .library-entry{display:flex;flex-direction:column;align-items:stretch;gap:9px;min-width:0;padding:15px}
+#remaining-panel[data-layout=grid] .library-cover,
+#remaining-panel[data-layout=grid] .library-cover .film-poster{width:100%;height:auto;aspect-ratio:2/3;max-height:380px}
+#remaining-panel[data-layout=grid] .library-details{flex:1}
+#remaining-panel[data-layout=grid] .library-actions{width:100%}
+#remaining-panel[data-layout=grid] .library-title{font-size:16px}
+#remaining-panel[data-layout=list] .library-entry{grid-template-columns:var(--library-cover-w) minmax(35px,55px) minmax(0,1fr) minmax(165px,265px)}
+#remaining-panel[data-layout=list] .library-cover,
+#remaining-panel[data-layout=list] .library-cover .film-poster{width:var(--library-cover-w);height:auto;aspect-ratio:2/3}
+#remaining-panel[data-layout=compact] .library-list{gap:5px}
+#remaining-panel[data-layout=compact] .library-entry{display:grid;grid-template-columns:var(--library-cover-w) 45px minmax(0,1fr) minmax(170px,235px);align-items:center;gap:10px;padding:7px 12px;min-height:70px}
+#remaining-panel[data-layout=compact]{--library-cover-w:36px}
+#remaining-panel[data-layout=compact][data-size=small]{--library-cover-w:28px}
+#remaining-panel[data-layout=compact][data-size=large]{--library-cover-w:50px}
+#remaining-panel[data-layout=compact] .library-cover,
+#remaining-panel[data-layout=compact] .library-cover .film-poster{width:var(--library-cover-w);height:auto;aspect-ratio:2/3;margin:0}
+#remaining-panel[data-layout=compact] .library-title{font-size:13px}
+#remaining-panel[data-layout=compact] .library-meta{font-size:10px}
+#remaining-panel[data-layout=compact] .library-rank{font-size:14px}
+@media(max-width:1100px){.home-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:680px){
+  .home-tiles{grid-template-columns:1fr}
+  #remaining-panel[data-layout=list] .library-entry,#remaining-panel[data-layout=compact] .library-entry{grid-template-columns:52px 35px minmax(0,1fr);gap:10px}
+  #remaining-panel[data-layout=list] .library-cover,#remaining-panel[data-layout=compact] .library-cover,
+  #remaining-panel[data-layout=list] .library-cover .film-poster,#remaining-panel[data-layout=compact] .library-cover .film-poster{width:52px}
+  #remaining-panel[data-layout=list] .library-actions,#remaining-panel[data-layout=compact] .library-actions{grid-column:3;grid-row:2}
+  #remaining-panel .library-toolbar{gap:9px}
+}
