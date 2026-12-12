@@ -4,11 +4,12 @@
 'use strict';
 (function(){
   const STORAGE='frame20_view_preferences_v1';
-  const SECTIONS=['picker','watchlist','ratings'];
+  const SECTIONS=['picker','remaining','watchlist','ratings'];
   const LAYOUTS=['grid','list','compact'];
   const SIZES=['small','medium','large'];
   const DEFAULTS={
     picker:{layout:'grid',size:'medium'},
+    remaining:{layout:'grid',size:'medium'},
     watchlist:{layout:'list',size:'medium'},
     ratings:{layout:'list',size:'medium'}
   };
